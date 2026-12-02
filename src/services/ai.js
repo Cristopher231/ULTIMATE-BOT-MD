@@ -226,7 +226,6 @@ async function generateWithGemini({ messages, maxTokens = 900 }) {
           maxTokens
         });
 
-        // Guardamos la llave que respondió bien para rotar limpiamente después
         geminiKeyCursor = (keyIndex + 1) % keys.length;
         return text;
       } catch (error) {
@@ -236,7 +235,6 @@ async function generateWithGemini({ messages, maxTokens = 900 }) {
     }
   }
 
-  // Si todas fallaron, avanzamos el cursor para no empezar siempre por la misma en el próximo intento
   geminiKeyCursor = (startIndex + 1) % keys.length;
   throw lastError || new AIError('Todas las API keys de Gemini fallaron.', 'AI_PROVIDER_ERROR');
 }
@@ -275,4 +273,78 @@ async function generateText(prompt, { provider = 'default', system = null, maxTo
   }
   if (selected === 'blackbox') {
     return openAICompatible({
-      baseUrl: config.ai.blackboxBaseUrl
+      baseUrl: config.ai.blackboxBaseUrl,
+      apiKey: config.ai.blackboxKey,
+      model: config.ai.blackboxModel,
+      messages,
+      maxTokens
+    });
+  }
+  if (selected === 'openrouter') {
+    return openAICompatible({
+      baseUrl: 'https://openrouter.ai/api/v1',
+      apiKey: config.ai.openrouterKey,
+      model: config.ai.openrouterModel,
+      messages,
+      maxTokens,
+      headers: { 'HTTP-Referer': config.repoUrl, 'X-Title': 'ULTIMATE-MD' }
+    });
+  }
+
+  throw new AIError('Proveedor de IA no soportado.', 'AI_PROVIDER');
+}
+
+async function generateImage(prompt, { provider = 'openai' } = {}) {
+  const value = String(prompt || '').trim();
+  if (!value) throw new AIError('La descripción de la imagen está vacía.', 'AI_INPUT');
+  if (value.length > config.maxAiInput) throw new AIError('La descripción es demasiado larga.', 'AI_INPUT');
+  if (provider !== 'openai' || !hasOpenAI()) {
+    throw new AIError('La generación de imágenes requiere OPENAI_API_KEY en .env.', 'AI_NOT_CONFIGURED');
+  }
+
+  try {
+    const response = await axios.post(
+      `${config.ai.openaiBaseUrl}/images/generations`,
+      {
+        model: config.ai.imageModel,
+        prompt: value,
+        n: 1,
+        size: '1024x1024',
+        response_format: 'b64_json'
+      },
+      {
+        timeout: 120000,
+        headers: {
+          Authorization: `Bearer ${config.ai.openaiKey}`,
+          'Content-Type': 'application/json'
+        },
+        validateStatus: (status) => status >= 200 && status < 300
+      }
+    );
+    const item = response.data?.data?.[0];
+    if (!item) throw new AIError('El proveedor no devolvió una imagen.', 'AI_EMPTY');
+    if (item.b64_json) return { buffer: Buffer.from(item.b64_json, 'base64'), mimetype: 'image/png' };
+    if (item.url) {
+      const image = await axios.get(item.url, { responseType: 'arraybuffer', timeout: 60000, maxContentLength: 20 * 1024 * 1024 });
+      return { buffer: Buffer.from(image.data), mimetype: image.headers['content-type'] || 'image/png' };
+    }
+    throw new AIError('La respuesta de imagen no contiene datos.', 'AI_EMPTY');
+  } catch (error) {
+    if (error instanceof AIError) throw error;
+    throw apiError(error, 'OpenAI Images');
+  }
+}
+
+module.exports = {
+  AIError,
+  hasOpenAI,
+  hasGemini,
+  hasCopilot,
+  hasBlackbox,
+  hasOpenRouter,
+  defaultProvider,
+  providerStatus,
+  ensureProvider,
+  generateText,
+  generateImage
+};

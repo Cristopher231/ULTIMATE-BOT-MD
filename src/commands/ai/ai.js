@@ -49,7 +49,7 @@ const chatgpt = askCommand('chatgpt', ['chat'], 'Alias de GPT con el proveedor p
 
 const gemini = askCommand('gemini', ['googleai'], 'Pregunta a Google Gemini.', { provider: 'gemini' });
 const mc = askCommand('mc', ['MC'], 'Pregunta a Google Gemini con rotación de llaves.', { provider: 'gemini' });
-const bot = askCommand('bot', ['Bot'], 'Pregunta a Google Gemini con rotación de llaves.', { provider: 'gemini' });
+const gbot = askCommand('gbot', ['GBot'], 'Pregunta a Google Gemini con rotación de llaves.', { provider: 'gemini' });
 
 const copilot = askCommand('copilot', ['githubai'], 'Pregunta a GitHub Models (comando copilot).', { provider: 'copilot' });
 
@@ -173,4 +173,4 @@ const codigo = {
   }
 };
 
-module.exports = [gpt, ia, chatgpt, gemini, mc, bot, copilot, blackbox, dalle, imagine, resumir, traducir, corregir, codigo];
+module.exports = [gpt, ia, chatgpt, gemini, mc, gbot, copilot, blackbox, dalle, imagine, resumir, traducir, corregir, codigo];
