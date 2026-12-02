@@ -1,0 +1,35 @@
+# Dependencias
+node_modules/
+
+# Secretos y sesión de WhatsApp
+.env
+.env.*
+!.env.example
+session/*
+!session/.gitkeep
+auth_info_baileys/
+
+# Bases de datos privadas
+database/*.db
+database/*.db-*
+database/*.sqlite
+database/*.sqlite-*
+database/*.sqlite3
+database/*.sqlite3-*
+!database/.gitkeep
+
+# Datos generados
+temp/*
+!temp/.gitkeep
+logs/*
+!logs/.gitkeep
+backups/*
+!backups/.gitkeep
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+coverage/
+.nyc_output/
