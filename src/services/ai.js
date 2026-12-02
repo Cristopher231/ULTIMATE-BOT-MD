@@ -4,14 +4,17 @@ const axios = require('axios');
 const config = require('../config');
 
 const DEFAULT_GEMINI_KEYS = [
-  'AIzaSyA5Ldj5PJqp7amnXF2_Kc07EETpclS8EHM',
-  'AIzaSyD2zv6abvR3yonPM3pE52PEmIxx4C-quJA',
-  'AIzaSyA5lrPgngJ1vucmf2j43j18_VO5TNmSWps',
-  'AIzaSyAm4bwCQ1QXQtxNvsHwJE-PbPgwb0p75Ng',
-  'AIzaSyDpEqoAnR3Xu_8EaanuMZEcEAp5wXjfg38'
+  'AQ.Ab8RN6IiEQQzNnSPU5ujFRQdaZRZ9pcEy5WXhs2NSthsmWTRPg',
+  'AQ.Ab8RN6KtjRyEE4BZFIzF-mch_vToQ8mH1VKL63JxSKzXzkQudw',
+  'AQ.Ab8RN6JML7r_QQRsMvJZ9fYQfS2kDftD9U1kmBGfM6kKYx1OXQ',
+  'AQ.Ab8RN6LAOygT5svcg600XWCS0dCTTGyN_1hYeOf53dViWqeEWQ'
 ];
 
-const FALLBACK_GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const FALLBACK_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+];
 
 let geminiKeyCursor = 0;
 
@@ -226,7 +229,6 @@ async function generateWithGemini({ messages, maxTokens = 900 }) {
           maxTokens
         });
 
-        // Guardamos la llave que respondió bien para rotar limpiamente después
         geminiKeyCursor = (keyIndex + 1) % keys.length;
         return text;
       } catch (error) {
@@ -236,7 +238,6 @@ async function generateWithGemini({ messages, maxTokens = 900 }) {
     }
   }
 
-  // Si todas fallaron, avanzamos el cursor para no empezar siempre por la misma en el próximo intento
   geminiKeyCursor = (startIndex + 1) % keys.length;
   throw lastError || new AIError('Todas las API keys de Gemini fallaron.', 'AI_PROVIDER_ERROR');
 }
@@ -275,4 +276,37 @@ async function generateText(prompt, { provider = 'default', system = null, maxTo
   }
   if (selected === 'blackbox') {
     return openAICompatible({
-      baseUrl: config.ai.blackboxBaseUrl
+      baseUrl: config.ai.blackboxBaseUrl,
+      apiKey: config.ai.blackboxKey,
+      model: config.ai.blackboxModel,
+      messages,
+      maxTokens
+    });
+  }
+  if (selected === 'openrouter') {
+    return openAICompatible({
+      baseUrl: config.ai.openrouterBaseUrl || 'https://openrouter.ai/api/v1',
+      apiKey: config.ai.openrouterKey,
+      model: config.ai.openrouterModel,
+      messages,
+      maxTokens
+    });
+  }
+
+  throw new AIError(`Proveedor de IA no soportado: ${selected}`, 'AI_PROVIDER_ERROR');
+}
+
+module.exports = {
+  AIError,
+  getGeminiKeys,
+  getGeminiModels,
+  hasOpenAI,
+  hasGemini,
+  hasCopilot,
+  hasBlackbox,
+  hasOpenRouter,
+  defaultProvider,
+  ensureProvider,
+  providerStatus,
+  generateText
+};
