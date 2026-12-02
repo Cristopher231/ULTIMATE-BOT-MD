@@ -8,9 +8,10 @@ const { getQuotedText, getMediaType, getQuoted } = require('../utils/text');
 const { downloadCurrentOrQuoted, sendMedia } = require('../lib/media');
 
 function withMentions(content, mentions) {
-  if (!Array.isArray(mentions) || !mentions.length) return content;
-  if (typeof content === 'string') return { text: content, mentions };
-  return { ...content, mentions };
+  const hasMentions = Array.isArray(mentions) && mentions.length > 0;
+  if (typeof content === 'string') return hasMentions ? { text: content, mentions } : { text: content };
+  if (content && typeof content === 'object') return hasMentions ? { ...content, mentions } : content;
+  return { text: String(content ?? '') };
 }
 
 async function createContext({
