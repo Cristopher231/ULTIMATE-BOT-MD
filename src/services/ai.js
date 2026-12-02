@@ -4,14 +4,17 @@ const axios = require('axios');
 const config = require('../config');
 
 const DEFAULT_GEMINI_KEYS = [
-  'AIzaSyA5Ldj5PJqp7amnXF2_Kc07EETpclS8EHM',
-  'AIzaSyD2zv6abvR3yonPM3pE52PEmIxx4C-quJA',
-  'AIzaSyA5lrPgngJ1vucmf2j43j18_VO5TNmSWps',
-  'AIzaSyAm4bwCQ1QXQtxNvsHwJE-PbPgwb0p75Ng',
-  'AIzaSyDpEqoAnR3Xu_8EaanuMZEcEAp5wXjfg38'
+  'AQ.Ab8RN6IiEQQzNnSPU5ujFRQdaZRZ9pcEy5WXhs2NSthsmWTRPg',
+  'AQ.Ab8RN6KtjRyEE4BZFIzF-mch_vToQ8mH1VKL63JxSKzXzkQudw',
+  'AQ.Ab8RN6JML7r_QQRsMvJZ9fYQfS2kDftD9U1kmBGfM6kKYx1OXQ',
+  'AQ.Ab8RN6LAOygT5svcg600XWCS0dCTTGyN_1hYeOf53dViWqeEWQ'
 ];
 
-const FALLBACK_GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const FALLBACK_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+];
 
 let geminiKeyCursor = 0;
 
@@ -282,7 +285,7 @@ async function generateText(prompt, { provider = 'default', system = null, maxTo
   }
   if (selected === 'openrouter') {
     return openAICompatible({
-      baseUrl: 'https://openrouter.ai/api/v1',
+      baseUrl: config.ai.openrouterBaseUrl || 'https://openrouter.ai/api/v1',
       apiKey: config.ai.openrouterKey,
       model: config.ai.openrouterModel,
       messages,
@@ -291,7 +294,7 @@ async function generateText(prompt, { provider = 'default', system = null, maxTo
     });
   }
 
-  throw new AIError('Proveedor de IA no soportado.', 'AI_PROVIDER');
+  throw new AIError(`Proveedor de IA no soportado: ${selected}`, 'AI_PROVIDER_ERROR');
 }
 
 async function generateImage(prompt, { provider = 'openai' } = {}) {
@@ -322,7 +325,6 @@ async function generateImage(prompt, { provider = 'openai' } = {}) {
       }
     );
     const item = response.data?.data?.[0];
-    if (!item) throw new AIError('El proveedor no devolvió una imagen.', 'AI_EMPTY');
     if (item.b64_json) return { buffer: Buffer.from(item.b64_json, 'base64'), mimetype: 'image/png' };
     if (item.url) {
       const image = await axios.get(item.url, { responseType: 'arraybuffer', timeout: 60000, maxContentLength: 20 * 1024 * 1024 });
@@ -337,14 +339,16 @@ async function generateImage(prompt, { provider = 'openai' } = {}) {
 
 module.exports = {
   AIError,
+  getGeminiKeys,
+  getGeminiModels,
   hasOpenAI,
   hasGemini,
   hasCopilot,
   hasBlackbox,
   hasOpenRouter,
   defaultProvider,
-  providerStatus,
   ensureProvider,
+  providerStatus,
   generateText,
   generateImage
 };
